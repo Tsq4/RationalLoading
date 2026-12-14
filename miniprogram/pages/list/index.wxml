@@ -1,0 +1,15 @@
+<view class="rl-page">
+  <view class="rl-line summary">
+    <text class="rl-title">共 {{rows.length}} 件心愿</text>
+    <text class="rl-demo">示例数据</text>
+  </view>
+  <view class="rl-card rl-flex" wx:for="{{rows}}" wx:key="id" data-id="{{item.id}}" bindtap="open" hover-class="rl-active">
+    <image class="rl-icon" src="{{item.icon}}" mode="aspectFit"/>
+    <view class="rl-grow">
+      <view class="rl-row-name rl-clip">{{item.name}}</view>
+      <view class="rl-sub rl-row-info">{{item.category}} · 心动 {{item.score}} 分</view>
+    </view>
+    <text class="rl-money">¥{{item.price}}</text>
+    <view class="rl-chevron"></view>
+  </view>
+</view>

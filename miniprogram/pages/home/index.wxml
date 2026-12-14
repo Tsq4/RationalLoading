@@ -1,0 +1,23 @@
+<view class="rl-page">
+  <view class="hero">
+    <image class="art" src="/assets/hourglass.png" mode="aspectFit"/>
+    <view class="headline">给心动一点时间</view>
+    <view class="intro">想买的东西，晚点再决定。</view>
+    <button class="open-list" bindtap="list" hover-class="rl-active">查看心动清单　›</button>
+  </view>
+  <view class="rl-line rl-section">
+    <text class="rl-title">心愿一览 · {{count}} 件</text>
+    <text class="rl-demo">示例数据</text>
+  </view>
+  <view class="rl-card preview" bindtap="list" hover-class="rl-active">
+    <view class="rl-line">
+      <view class="example" wx:for="{{examples}}" wx:key="id">
+        <image class="rl-icon" src="{{item.icon}}" mode="aspectFit"/>
+        <view class="name">{{item.name}}</view>
+        <text class="rl-sub">¥{{item.price}}</text>
+      </view>
+    </view>
+    <view class="rl-dash"></view>
+    <view class="rl-line"><text class="rl-sub">去清单看看每件商品的心动理由</text><view class="rl-chevron"></view></view>
+  </view>
+</view>

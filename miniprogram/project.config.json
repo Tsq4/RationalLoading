@@ -1,0 +1,15 @@
+{
+  "appid": "touristappid",
+  "projectname": "RationalLoading",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "./",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "postcss": true,
+    "minified": true,
+    "enhance": true,
+    "compileHotReLoad": true
+  },
+  "condition": {}
+}

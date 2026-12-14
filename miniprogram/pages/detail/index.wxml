@@ -1,0 +1,27 @@
+<view class="rl-page">
+  <block wx:if="{{wish}}">
+    <view class="rl-card hero">
+      <view class="rl-line">
+        <text class="category">{{wish.category}}</text>
+        <text class="rl-demo">示例数据</text>
+      </view>
+      <view class="rl-flex product">
+        <image class="rl-icon" src="{{wish.icon}}" mode="aspectFit"/>
+        <view class="rl-title">{{wish.name}}</view>
+      </view>
+      <view class="rl-line metrics">
+        <view><view class="caption">预估价格</view><text class="rl-money">¥{{wish.price}}</text></view>
+        <view><view class="caption">心动值</view><text class="rl-money">{{wish.score}} 分</text></view>
+      </view>
+    </view>
+    <view class="rl-card">
+      <view class="rl-row-name">心动理由</view>
+      <view class="reason">{{wish.reason}}</view>
+    </view>
+  </block>
+  <view wx:else class="rl-card rl-empty">
+    <view class="rl-row-name">未找到这条心愿</view>
+    <view class="rl-sub">请从清单中重新选择一条示例数据。</view>
+  </view>
+  <button class="rl-alt" bindtap="backToList" hover-class="rl-active">返回心动清单</button>
+</view>
