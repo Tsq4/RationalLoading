@@ -1,4 +1,4 @@
-// 用 Node 代替微信容器，验证页面跳转与参数。无需安装第三方依赖。
+// 模拟微信页面注册和导航。
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')

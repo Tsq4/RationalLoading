@@ -1,79 +1,28 @@
-# 理智加载中 · 12 月 14 日至 21 日开发与提交计划
+# 理智加载中 · 开发与验收计划
 
-**正式截止为 2026 年 12 月 21 日（周一）17:00。** 依据超星《移动项目开发》12.3《期末要求》第 1、12 页。建议 19 日完成可演示版本，20 日完成查重与打印准备，21 日 15:00 前交齐材料。15:00 是个人预留时间。
+**提交截止时间为 2026 年 12 月 21 日 17:00。** 见《移动项目开发》12.3《期末要求》第 1、12 页。
 
-## 每天怎么推进
-
-每天先挑一条验收标准，做完亲自操作，再记录结果、看差异、提交和推送。预计 14～19 日每天约 2～4 小时，20 日另留半天校对。每天同步写开发文档，查重和打印渠道第一天就确认。以下均为计划，实际进展见 [开发日志](devlog.md)。
-
-| 日期 | 重点 | 收工前亲自检查 |
+| 日期 | 重点 | 验收内容 |
 | --- | --- | --- |
-| 12/14 周一 | 编号、场景、技术方案、初始导航 | 能讲清 F1～F6。开发工具能打开首页、清单、详情 |
-| 12/15 周二 | 数据库、心愿接口、表单和本地草稿 | 新增后可查询，草稿增删改查且重启保留 |
-| 12/16 周三 | 心动记录、曲线和决定 | 95→70→40 显示下降 55 分。再等等保留打分，放弃无待评 |
-| 12/17 周四 | 到期规则、首页待评、星级复盘 | 能解释月末、补评和重复提交。展示 5→4→2 星 |
-| 12/18 周五 | 个性化建议和个人月报 | 推荐从 48 小时变 72 小时，历史不变。上月实付可手算核对 |
-| 12/19 周六 | 五页联调、边界测试、独立演示数据和录屏 | 从干净目录能启动，断网有反馈，现场能换一条操作路径 |
-| 12/20 周日 | 全文核对、查重、纸质与电子稿、答辩试讲 | F1～F6 都有实现位置和实测证据，纸质与电子版一致 |
-| 12/21 周一 | 最终交付和回执核对 | 检查仓库、源码 ZIP、纸质稿、PDF、查重报告、离线备份 |
+| 12/14 | 需求与三页导航 | 从首页进入清单，按商品编号打开详情，编号无效时能返回 |
+| 12/15 | F1 心愿接口、F2 草稿 | 核对新增与编辑请求，重启后检查草稿是否保留 |
+| 12/16 | F3 心动曲线与决策 | 95→70→40 下降 55 分。再等等保留历史，放弃不产生回访 |
+| 12/17 | F4 三次回访 | 核对月末到期时间、补评和改评。5→4→2 星显示下降 3 星 |
+| 12/18 | F5 冷静期、F6 月报 | 新建议从 48 变为 72 小时，旧心愿不变。用明细核对实付和满意度均值 |
+| 12/19 | 五页联调与真机演示 | 从新目录启动，测试空输入、超时、非法输入、重复提交，准备离线录屏 |
+| 12/20 | 文档与答辩 | 核对需求、实现和测试记录，校对纸质稿与 PDF，完成查重和试讲 |
+| 12/21 | 交付 | 核对公开仓库、源码压缩包、演示版本、开发文档及查重报告，保留提交回执 |
 
-## 每天的文件与提交建议
+## 各阶段涉及的文件
 
-路径相对仓库根目录。`M/` 代表 `miniprogram/`，`B/` 代表 `backend/`，`P/` 代表 `miniprogram/pages/`。新页面的 `index.*` 包括 `index.js`、`index.json`、`index.wxml`、`index.wxss`。下列每一批都应能独立解释，实际只交改动过的文件。每天另更新 `docs/devlog.md` 和涉及的测试记录。正式开发文档、查重报告和个人信息保存在公开仓库外。
+小程序入口文件位于 `miniprogram/`，页面和工具分别放在 `pages/` 和 `utils/`。后端位于 `backend/`。
 
-### 12/14 · 从题目到页面
-
-1. **需求与验收**　`README.md`、`.gitignore`、`docs/requirements.md`、`docs/plan.md`、`docs/devlog.md`、`docs/checks.md`。先审阅需求，补上真实使用场景、已有解决办法和一个自己的取舍，核对个人主体可发布类目。拟提交 `docs: 为心愿决策与回访需求编号并列出验收条件`。
-2. **页面导航**　`M/project.config.json`、`M/app.js`、`M/app.json`、`M/app.wxss`、`P/home/index.*`、`P/list/index.*`、`P/detail/index.*`。用带示例标识的数据核对清单到详情的 ID 传递。拟提交 `feat: 建立首页、清单与详情页导航`。
-
-文档先写引言和系统需求分析。今天确认查重渠道、出报告耗时和打印安排。如查重需要排队，提前送检并预留修改时间。
-
-### 12/15 · F1 数据保存与 F2 本地管理
-
-1. **后端**　`B/requirements.txt`、`B/main.py`、`B/db.py`、`B/models.py`、`B/schemas.py`、`B/wishes.py`、`B/tests/test_wishes.py`、`docs/api.md`。建表，保存心愿与第一条心动值，支持查询与编辑。拟提交 `feat: 用 FastAPI 和 SQLite 保存心愿与首条心动记录`。
-2. **前端**　`M/utils/request.js`、`M/utils/drafts.js`、`M/app.json`、`P/home/index.*`、`P/list/index.*`、`P/detail/index.*`、`P/profile/index.*`。从首页复用同一表单存草稿，个人中心可查、改、删。提交心愿成功后才移除原草稿。拟提交 `feat: 接通心愿接口并支持本地草稿增删改查`。
-
-用 Network 查一次真实请求和响应，重启后再次核对草稿。写总体设计、数据库字段及接口路径、方法、请求和返回示例。当天先试一次真机或模拟器连接。
-
-### 12/16 · F3 心动曲线和决策
-
-1. **记录与曲线**　`B/wishes.py`、`B/schemas.py`、`B/tests/test_scores.py`、`M/utils/heart-chart.js`、`P/detail/index.*`。验证单点、升温、降温、持平和重开详情。拟提交 `feat: 按时间绘制心动曲线并计算首尾变化`。
-2. **决定与等待**　`B/wishes.py`、`B/tests/test_decisions.py`、`M/utils/progress.js`、`P/home/index.*`、`P/list/index.*`、`P/detail/index.*`。先用默认 24 小时。提前购买、放弃、再等等分开测，进度到 100% 时不代替用户决定。拟提交 `feat: 保存购买与放弃决定并支持重新计时`。
-
-补写设计取舍，说明如何恢复进度、为什么心动分与等待进度要分开。
-
-### 12/17 · F4 三次购后回访
-
-1. **时间与接口**　`B/main.py`、`B/reviews.py`、`B/schemas.py`、`B/tests/test_reviews.py`、`docs/api.md`。验证 1 月 31 日 20 点购买在 2 月 3 日、7 日、28 日 20 点到期。拟提交 `feat: 计算购后三次到期时间并限制同阶段重复评价`。
-2. **操作与展示**　`M/app.json`、`P/review/index.*`、`P/home/index.*`、`P/detail/index.*`。首页返回时刷新待评。测未到期、补评和修改，漏评处留空。拟提交 `feat: 从待评列表进入购后复盘并展示星级变化`。
-
-此时应能逐一访问五页。把实际日期测试写进测试表，保留一次能说明问题的排查过程。
-
-### 12/18 · F5 冷静期建议与 F6 月报
-
-1. **推荐**　`B/cooling.py`、`B/wishes.py`、`B/tests/test_cooling.py`、`P/home/index.*`、`P/detail/index.*`。同类低满意由 2/5 变 3/6 时，新建议由 48 小时变 72 小时。先前计时不变。测样本不足、分类、用户隔离和阈值。拟提交 `feat: 用同类满月评价解释冷静期建议`。
-2. **月报**　`B/main.py`、`B/reports.py`、`B/tests/test_reports.py`、`P/profile/index.*`、`docs/api.md`。按事件归月，常见时段与分类先用简单条形图。对照明细验证标签，满意度只比较三次评完的同一批商品。拟提交 `feat: 在个人中心展示可核对的月报与标签依据`。
-
-至少写清三个关键功能各自的设计理由、备选方案和取舍。若进度紧张，先省略装饰动画和复杂图形，保留计算、依据与必要操作。
-
-### 12/19 · 自测、修复与备份
-
-- **文件**　`B/seed_demo.py`、`B/tests/test_demo.py`、`docs/checks.md`、`README.md`、实际修复的源码与回归测试。拟提交 `test: 增加独立演示数据和四类边界验证记录`。具体修复单独按实际问题写 `fix`。
-- **验证**　从全新目录复现启动。在独立演示库导入带标识的历史数据，不改变真实日期限制。测空输入、断网或超时、非法输入、连续点击。核对启动说明和五页导航，再录制无个人信息的离线备用演示。
-- **文档**　完成十章初稿，检查正文篇幅、图表、引用、附录与每个功能的实测记录。按查重渠道所需时间安排送检。
-
-### 12/20 · 收尾与试讲
-
-- **文件**　按实更新 `README.md`、`docs/api.md`、`docs/devlog.md`、`docs/checks.md`，可加 `docs/defense.md`。拟提交 `docs: 补齐复现步骤、功能核验表和答辩提纲`。
-- **验收**　从将要提交的源码包重跑。检查报告、查重结果及打印件，确认提交版与演示版一致。按 3 分钟陈述、2 分钟指定路径演示、3 分钟问答计时演练，练习解释任一提交、一个真实问题和一处小修改。
-
-### 12/21 · 交付日
-
-- 上午核对仓库公开访问、最终提交编号和 ZIP 内容。独立提交源码包、开发文档及查重材料，保留回执。建议 15:00 前完成，正式截止 17:00。
-- 当天若没有新改动，无需创建提交。若确有修复，测试并推送后重新打包，复核文档和演示版本。
-
-## 每次提交前后
-
-用 `git status --short` 核对变更，`git add -- 文件路径` 逐项暂存，`git diff --cached` 阅读差异。按实际内容写提交信息并推送，在 GitHub 的 Commits 里核对最新编号和文件。把实测步骤、结果和未测项写入记录。样例提交信息只能用于真实完成的内容。
-
-书面评分规则见《期末要求》第 4、11 页。仓库要有提交历史。至少 8 次且信息能说明改动可加 2 分，按功能分批且过程清晰可再加 2 分，分步表、验证与 AI 协作材料齐全可再加 1 分。没有规定必须连续多少天。
+| 日期 | 小程序 | 服务端、测试与文档 |
+| --- | --- | --- |
+| 12/14 | `app.js`、`app.json`、`app.wxss`、`project.config.json`、`sitemap.json`、`assets/`、`data/examples.js`、`home/`、`list/`、`detail/` | `README.md`、`.gitignore`、`docs/requirements.md`、`docs/plan.md`、`docs/devlog.md`、`docs/checks.md`、`tests/navigation.test.js` |
+| 12/15 | `config.js`、`api.js`、`drafts.js`、`home/`、`list/`、`detail/`、`profile/` | `requirements.txt`、`main.py`、`db.py`、`models.py`、`schemas.py`、`backend/tests/test_wishes.py`、`docs/api.md` |
+| 12/16 | `heart-chart.js`、`format.js`、`detail/`、`home/`、`list/` | `main.py`、`schemas.py`、`backend/tests/test_decisions.py` |
+| 12/17 | `review/`、`home/`、`detail/`、`app.json` | `rules.py`、`main.py`、`backend/tests/test_reviews.py`、`docs/api.md` |
+| 12/18 | `home/`、`detail/`、`profile/` | `rules.py`、`reports.py`、`backend/tests/test_cooling.py`、`backend/tests/test_reports.py` |
+| 12/19 | `offline.js`、`offline-rules.js`、`offline-seed.js`、`api.js` | `seed_demo.py`、`backend/tests/test_demo.py`、`tests/client.test.js`、`tests/flow.test.js`、`tests/offline.test.js`、`start.bat` |
+| 12/20～21 | 核对最终版本 | `README.md`、`docs/api.md`、[开发记录](devlog.md)、[测试记录](checks.md)、`docs/defense.md` |
