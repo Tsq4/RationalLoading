@@ -1,0 +1,22 @@
+<view class="rl-page">
+  <view class="rl-card">
+    <view class="rl-line">
+      <text class="rl-title">{{mode}}</text>
+      <button class="rl-action" bindtap="toggle">
+        切到{{server ? '本机' : '接口'}}
+      </button>
+    </view>
+    <view class="rl-sub rl-note">
+      {{server ? '清单由电脑端服务保存，需要连接后端。' : '心愿存在本台设备，无需连接后端。'}}两份清单独立，草稿始终保存在本机。
+    </view>
+  </view>
+  <view class="rl-title rl-head">我的草稿 · {{rows.length}}</view>
+  <view wx:if="{{!rows.length}}" class="rl-card rl-empty">在首页存下还没填完的心愿</view>
+  <view class="rl-card rl-line" wx:for="{{rows}}" wx:key="id">
+    <view class="rl-grow rl-row-name">{{item.name}}</view>
+    <button class="rl-action" data-id="{{item.id}}" bindtap="edit">继续填写</button>
+    <button class="rl-action delete" data-id="{{item.id}}" bindtap="remove">
+      删除
+    </button>
+  </view>
+</view>

@@ -1,2 +1,3 @@
-.summary{padding:8rpx 2rpx 26rpx}
-.rl-money{font-size:32rpx}
+.rl-money {
+  font-size: 32rpx;
+}

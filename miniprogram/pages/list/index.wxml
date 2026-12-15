@@ -1,15 +1,38 @@
 <view class="rl-page">
-  <view class="rl-line summary">
-    <text class="rl-title">共 {{rows.length}} 件心愿</text>
-    <text class="rl-demo">示例数据</text>
+  <view class="rl-line rl-head">
+    <text class="rl-title">心动清单 · {{rows.length}}</text>
+    <text class="rl-demo">{{mode}}</text>
   </view>
-  <view class="rl-card rl-flex" wx:for="{{rows}}" wx:key="id" data-id="{{item.id}}" bindtap="open" hover-class="rl-active">
-    <image class="rl-icon" src="{{item.icon}}" mode="aspectFit"/>
-    <view class="rl-grow">
-      <view class="rl-row-name rl-clip">{{item.name}}</view>
-      <view class="rl-sub rl-row-info">{{item.category}} · 心动 {{item.score}} 分</view>
+  <view wx:if="{{loading}}" class="rl-load">读取中…</view>
+  <view wx:elif="{{error}}" class="rl-error">
+    {{error}}
+    <button class="rl-action" bindtap="onShow">重新加载</button>
+  </view>
+  <block wx:else>
+    <picker range="{{filters}}" value="{{filter}}" bindchange="select">
+      <view class="rl-line rl-card">
+        状态 · {{filters[filter]}}
+        <view class="rl-chevron" />
+      </view>
+    </picker>
+    <view wx:if="{{!rows.length}}" class="rl-card rl-empty">
+      {{filter ? '当前状态没有心愿' : '去首页记下第一件心愿吧'}}
     </view>
-    <text class="rl-money">¥{{item.price}}</text>
-    <view class="rl-chevron"></view>
-  </view>
+    <view
+      class="rl-card rl-flex"
+      wx:for="{{rows}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      bindtap="open"
+      hover-class="rl-active"
+    >
+      <image class="rl-icon" src="{{item.icon}}" mode="aspectFit" />
+      <view class="rl-grow">
+        <view class="rl-row-name rl-clip">{{item.name}}</view>
+        <view class="rl-sub">{{item.statusName}} · 心动 {{item.latest}} 分</view>
+      </view>
+      <text class="rl-money">¥{{item.amount}}</text>
+      <view class="rl-chevron" />
+    </view>
+  </block>
 </view>

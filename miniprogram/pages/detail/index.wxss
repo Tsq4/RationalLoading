@@ -1,7 +1,36 @@
-.hero{background:#115743;color:#fff}
-.category{color:#dbfa82;font-size:26rpx;font-weight:600}
-.product{margin:28rpx 0}
-.metrics{border-top:2rpx solid #548574;padding-top:26rpx;font-size:38rpx}
-.metrics>view{width:49%}
-.caption{color:#d3e9db;font-size:24rpx;margin-bottom:6rpx}
-.reason{margin-top:14rpx;color:#465e54;line-height:1.8}
+.hero {
+  background: #115743;
+  color: #fff;
+}
+
+.category {
+  color: #dbfa82;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.product {
+  margin: 28rpx 0;
+}
+
+.metrics {
+  border-top: 2rpx solid #548574;
+  padding-top: 26rpx;
+  font-size: 38rpx;
+}
+
+.metrics > view {
+  width: 49%;
+}
+
+.caption {
+  color: #d3e9db;
+  font-size: 24rpx;
+  margin-bottom: 6rpx;
+}
+
+.reason {
+  margin-top: 14rpx;
+  color: #465e54;
+  line-height: 1.8;
+}

@@ -1,27 +1,76 @@
 <view class="rl-page">
+  <view wx:if="{{loading}}" class="rl-load">读取中…</view>
   <block wx:if="{{wish}}">
     <view class="rl-card hero">
       <view class="rl-line">
-        <text class="category">{{wish.category}}</text>
-        <text class="rl-demo">示例数据</text>
+        <text class="category">{{wish.category}} · {{wish.statusName}}</text>
+        <text class="rl-demo">{{mode}}</text>
       </view>
       <view class="rl-flex product">
-        <image class="rl-icon" src="{{wish.icon}}" mode="aspectFit"/>
-        <view class="rl-title">{{wish.name}}</view>
+        <image class="rl-icon" src="{{wish.icon}}" />
+        <view class="rl-title rl-grow">{{wish.name}}</view>
       </view>
       <view class="rl-line metrics">
-        <view><view class="caption">预估价格</view><text class="rl-money">¥{{wish.price}}</text></view>
-        <view><view class="caption">心动值</view><text class="rl-money">{{wish.score}} 分</text></view>
+        <view>
+          <view class="caption">预估价格</view>
+          ¥{{wish.amount}}
+        </view>
+        <view>
+          <view class="caption">心动值</view>
+          {{wish.latest}} 分
+        </view>
       </view>
     </view>
     <view class="rl-card">
-      <view class="rl-row-name">心动理由</view>
-      <view class="reason">{{wish.reason}}</view>
+      <view class="rl-line">
+        <text class="rl-row-name">心动理由</text>
+        <button class="rl-action" disabled="{{busy}}" bindtap="edit">
+          {{editing ? '取消' : '编辑心愿'}}
+        </button>
+      </view>
+      <view wx:if="{{!editing}}" class="reason">
+        {{wish.reason || '还没有填写理由'}}
+      </view>
+      <block wx:else>
+        <input
+          class="rl-field"
+          placeholder="商品名称"
+          maxlength="60"
+          value="{{form.name}}"
+          data-key="name"
+          bindinput="input"
+          disabled="{{busy}}"
+        />
+        <input
+          class="rl-field"
+          placeholder="预估价格（元）"
+          type="digit"
+          value="{{form.price}}"
+          data-key="price"
+          bindinput="input"
+          disabled="{{busy}}"
+        />
+        <textarea
+          class="rl-field"
+          auto-height
+          maxlength="300"
+          placeholder="为什么想买？（选填）"
+          value="{{form.reason}}"
+          data-key="reason"
+          bindinput="input"
+          disabled="{{busy}}"
+        />
+        <button
+          class="rl-main"
+          bindtap="save"
+          loading="{{busy}}"
+          disabled="{{busy}}"
+        >
+          保存修改
+        </button>
+      </block>
     </view>
   </block>
-  <view wx:else class="rl-card rl-empty">
-    <view class="rl-row-name">未找到这条心愿</view>
-    <view class="rl-sub">请从清单中重新选择一条示例数据。</view>
-  </view>
-  <button class="rl-alt" bindtap="backToList" hover-class="rl-active">返回心动清单</button>
+  <view wx:if="{{error}}" class="rl-error">{{error}}</view>
+  <button class="rl-alt" disabled="{{busy}}" bindtap="backToList">返回心动清单</button>
 </view>

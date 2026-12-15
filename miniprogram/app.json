@@ -2,7 +2,8 @@
   "pages": [
     "pages/home/index",
     "pages/list/index",
-    "pages/detail/index"
+    "pages/detail/index",
+    "pages/profile/index"
   ],
   "window": {
     "backgroundColor": "#f7f8f4",
@@ -27,6 +28,12 @@
         "text": "心动清单",
         "iconPath": "assets/nav1.png",
         "selectedIconPath": "assets/nav1-on.png"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "text": "我的",
+        "iconPath": "assets/nav2.png",
+        "selectedIconPath": "assets/nav2-on.png"
       }
     ]
   },
