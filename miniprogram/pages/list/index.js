@@ -3,7 +3,7 @@ const { decorate } = require('../../utils/format')
 
 Page({
   data: {
-    filters: ['全部', '冷静中', '待决定'],
+    filters: ['全部', '冷静中', '待决定', '已购买', '已放弃'],
     filter: 0,
     rows: []
   },

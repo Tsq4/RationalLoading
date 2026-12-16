@@ -55,13 +55,25 @@ function remaining(wish, now = Date.now()) {
 function decorate(w, now = Date.now()) {
   const active = w.status === 'cooling' || w.status === 'ready'
   const pct = progress(w, now)
-  const status = active && pct === 100 ? 'ready' : w.status
+  const status = active ? (pct === 100 ? 'ready' : 'cooling') : w.status
   const scores = w.scores || []
+  const delta = scores.length
+    ? scores[scores.length - 1].score - scores[0].score
+    : 0
+  const change =
+    delta === 0
+      ? '心动值持平'
+      : delta > 0
+        ? '心动上升 ' + delta + ' 分'
+        : '心动下降 ' + -delta + ' 分'
   const index = categories.indexOf(w.category)
   return {
     ...w,
     status,
     active,
+    change,
+    initial: scores.length ? scores[0].score : '—',
+    paidTime: time(w.bought_at),
     pct,
     statusName: statusText[status],
     remaining: remaining(w, now),
@@ -75,6 +87,8 @@ function decorate(w, now = Date.now()) {
 module.exports = {
   categories,
   priceToCents,
+  bjDate,
+  money,
   time,
   progress,
   decorate

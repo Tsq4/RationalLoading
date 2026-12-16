@@ -12,7 +12,7 @@
       </view>
       <view class="rl-line metrics">
         <view>
-          <view class="caption">预估价格</view>
+          <view class="caption">{{wish.status === 'bought' ? '实际支付' : '预估价格'}}</view>
           ¥{{wish.amount}}
         </view>
         <view>
@@ -20,11 +20,16 @@
           {{wish.latest}} 分
         </view>
       </view>
+      <view wx:if="{{wish.active}}" class="wait-box">
+        <view>{{wish.remaining}} · {{wish.pct}}%</view>
+        <progress percent="{{wish.pct}}" activeColor="#dbfa82" backgroundColor="#376c59" />
+      </view>
+      <view wx:if="{{wish.paidTime}}" class="wait-box">购买时间 {{wish.paidTime}}（北京时间）</view>
     </view>
     <view class="rl-card">
       <view class="rl-line">
         <text class="rl-row-name">心动理由</text>
-        <button class="rl-action" disabled="{{busy}}" bindtap="edit">
+        <button wx:if="{{wish.active}}" class="rl-action" disabled="{{busy}}" bindtap="edit">
           {{editing ? '取消' : '编辑心愿'}}
         </button>
       </view>
@@ -68,6 +73,56 @@
         >
           保存修改
         </button>
+      </block>
+    </view>
+    <view class="rl-card">
+      <view class="rl-row-name">心动曲线</view>
+      <view wx:if="{{history.length > 1}}" class="rl-sub">
+        首次 {{wish.initial}} 分 · 最近 {{wish.latest}} 分 · {{wish.change}}
+      </view>
+      <view wx:else class="rl-sub">目前只有首次记录</view>
+      <canvas type="2d" id="heartChart" class="chart" />
+      <view class="rl-line rl-sub" wx:for="{{history}}" wx:key="key">
+        <text>{{item.time}}（北京时间）</text>
+        <text>{{item.score}} 分</text>
+      </view>
+      <block wx:if="{{wish.active}}">
+        <slider min="0" max="100" value="{{score}}" show-value bindchange="setScore" disabled="{{busy}}" />
+        <button class="rl-alt" bindtap="saveScore" disabled="{{busy}}">记下这次心动值</button>
+      </block>
+    </view>
+    <view wx:if="{{wish.active}}" class="rl-card">
+      <view class="rl-row-name">现在怎么决定？</view>
+      <view class="rl-tools">
+        <button class="rl-alt" data-action="wait" bindtap="choose" disabled="{{busy}}">再等等</button>
+        <button class="rl-alt" data-action="drop" bindtap="choose" disabled="{{busy}}">不买了</button>
+        <button class="rl-main" data-action="buy" bindtap="choose" disabled="{{busy}}">已购买</button>
+      </view>
+      <block wx:if="{{choice}}">
+        <view wx:if="{{choice === 'wait'}}">
+          <view class="rl-sub">重新等多久（1～720 小时）</view>
+          <input class="rl-field" type="number" value="{{hours}}" data-field="hours"
+            bindinput="decisionInput" disabled="{{busy}}" />
+        </view>
+        <view wx:elif="{{choice === 'buy'}}">
+          <view class="rl-sub">实际支付金额（元）</view>
+          <input class="rl-field" type="digit" value="{{paid}}" data-field="paid"
+            bindinput="decisionInput" disabled="{{busy}}" />
+          <view class="rl-sub">实际购买时间（北京时间）</view>
+          <picker mode="date" end="{{today}}" value="{{buyDate}}" data-field="buyDate"
+            bindchange="decisionInput" disabled="{{busy}}">
+            <view class="rl-field">{{buyDate}}</view>
+          </picker>
+          <picker mode="time" value="{{buyTime}}" data-field="buyTime"
+            bindchange="decisionInput" disabled="{{busy}}">
+            <view class="rl-field">{{buyTime}}</view>
+          </picker>
+        </view>
+        <view wx:else class="rl-sub rl-note">放弃后会保留心动记录，不能继续打分。</view>
+        <view class="rl-tools">
+          <button class="rl-alt" bindtap="cancelChoice" disabled="{{busy}}">取消</button>
+          <button class="rl-main" bindtap="confirmChoice" disabled="{{busy}}" loading="{{busy}}">确认</button>
+        </view>
       </block>
     </view>
   </block>
