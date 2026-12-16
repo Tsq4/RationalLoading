@@ -14,7 +14,7 @@ import rules
 from db import create_tables, get_db
 from models import Score, Wish
 from rules import iso
-from schemas import EditWish, NewWish
+from schemas import Decision, EditWish, HeartScore, NewWish
 
 
 @asynccontextmanager
@@ -37,6 +37,8 @@ async def invalid_request(_, error):
         "reason": "购买理由最多 300 字。",
         "score": "心动值需为 0～100 的整数。",
         "price_cents": "请检查预估金额。",
+        "paid_cents": "请检查实付金额。",
+        "bought_at": "请填写带时区的购买时间。",
         "hours": "等待时长需为 1～720 小时的整数。",
     }.get(field, "输入内容不正确，请检查后重试。")
     return JSONResponse(status_code=422, content={"detail": detail})
@@ -144,3 +146,35 @@ def edit_wish(wish_id: int, body: EditWish, db: Database, user_id: User = "local
         setattr(wish, key, value)
     db.commit()
     return present(wish, rules.now())
+
+
+@app.post("/wishes/{wish_id}/scores")
+def add_score(
+    wish_id: int, body: HeartScore, db: Database, user_id: User = "local"
+):
+    wish = undecided(db, user_id, wish_id)
+    current = rules.now()
+    wish.scores.append(Score(score=body.score, at=current))
+    db.commit()
+    return present(wish, current)
+
+
+@app.post("/wishes/{wish_id}/decision")
+def decide(wish_id: int, body: Decision, db: Database, user_id: User = "local"):
+    wish = undecided(db, user_id, wish_id)
+    current = rules.now()
+    if body.action == "wait":
+        wish.hours = body.hours or wish.hours
+        wish.start_at = current
+        wish.end_at = current + timedelta(hours=wish.hours)
+    elif body.action == "drop":
+        wish.dropped_at = current
+    else:
+        # 支持补录真实购买日期，回访从购买时刻而非录入时刻计算。
+        bought_at = body.bought_at.astimezone(rules.BEIJING).replace(tzinfo=None)
+        if bought_at > current:
+            raise HTTPException(422, "购买时间不能晚于现在。")
+        wish.paid_cents = body.paid_cents
+        wish.bought_at = bought_at
+    db.commit()
+    return present(wish, current)
