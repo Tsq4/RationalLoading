@@ -1,0 +1,42 @@
+.overview {
+  background: #115743;
+  color: #fff;
+}
+
+.overview .rl-title {
+  margin: 20rpx 0 6rpx;
+}
+
+.bought {
+  font-size: 24rpx;
+  color: #d3e9db;
+}
+
+.comparison {
+  border-top: 2rpx solid #548574;
+  padding-top: 22rpx;
+  margin-top: 24rpx;
+  color: #dbfa82;
+  font-weight: 600;
+}
+
+.hint {
+  padding: 0 8rpx 14rpx;
+}
+
+.stars {
+  display: flex;
+  font-size: 54rpx;
+  line-height: 92rpx;
+  color: #d6dfd9;
+}
+
+.stars button,
+.stars text {
+  flex: 1;
+  text-align: center;
+}
+
+.stars .lit {
+  color: #e67931;
+}

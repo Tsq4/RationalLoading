@@ -63,3 +63,45 @@ test('请求传递身份并区分服务错误、超时和参数错误', async ()
   wx.request = (options) => options.success({ statusCode: 500 })
   await assert.rejects(api.request('/health'), /服务/)
 })
+
+const { timeline, compare } = require('../miniprogram/utils/reviews')
+
+test('北京时间跨年、月末和各阶段到期前 1 毫秒', () => {
+  const wish = { status: 'bought', bought_at: '2026-01-30T17:15:00Z' }
+  const rows = timeline(wish, 0)
+  assert.deepEqual(
+    rows.map((r) => r.due_at),
+    ['03', '07', '28'].map((day) => '2026-02-' + day + 'T01:15:00.000+08:00')
+  )
+  rows.forEach((row, index) => {
+    const due = Date.parse(row.due_at)
+    assert.equal(timeline(wish, due - 1)[index].available, false)
+    assert.equal(timeline(wish, due)[index].available, true)
+  })
+  wish.bought_at = '2026-12-31T23:59:00+08:00'
+  assert.equal(timeline(wish, 0)[2].due_at, '2027-01-31T23:59:00.000+08:00')
+})
+
+test('只比较第 3 天与满月，缺一项不计算', () => {
+  function change(first, last) {
+    return compare([
+      { stage: 'd3', stars: first },
+      { stage: 'm1', stars: last }
+    ])
+  }
+  assert.match(change(null, 4), /评完/)
+  assert.match(change(3, null), /评完/)
+  assert.match(change(1, 3), /上升了 2 星/)
+  assert.match(change(4, 4), /持平/)
+  assert.match(change(5, 2), /下降了 3 星/)
+})
+
+test('空白、过长商品名与异常金额不能提交，保留合法符号', () => {
+  const { fields } = require('../miniprogram/utils/wishes')
+  const form = { name: '书 & 笔', price: '9.90', reason: '' }
+  assert.equal(fields(form).name, form.name)
+  for (const name of ['   ', '长'.repeat(61)]) {
+    assert.throws(() => fields({ ...form, name }))
+  }
+  assert.throws(() => fields({ ...form, price: '-1' }))
+})

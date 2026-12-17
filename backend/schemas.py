@@ -56,3 +56,8 @@ class Decision(Input):
         if self.action != "wait" and self.hours is not None:
             raise ValueError("只有继续等待时可以修改时长")
         return self
+
+
+class Rating(Input):
+    stage: Literal["d3", "d7", "m1"]
+    stars: int = Field(strict=True, ge=1, le=5)

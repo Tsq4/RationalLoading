@@ -1,0 +1,54 @@
+<view class="rl-page">
+  <view wx:if="{{loading}}" class="rl-load">读取评价中…</view>
+  <view wx:if="{{error && !rows.length}}" class="rl-error">
+    {{error}}
+    <button class="rl-action" bindtap="load" disabled="{{busy}}">重新加载</button>
+  </view>
+  <block wx:if="{{rows.length}}">
+    <view class="rl-card overview">
+      <view class="rl-line">
+        <text>购后满意度</text>
+        <text class="rl-demo">{{mode}}</text>
+      </view>
+      <view class="rl-title">{{name}}</view>
+      <view class="bought">购于 {{bought}} · 北京时间</view>
+      <view class="comparison">{{comparison}}</view>
+    </view>
+    <view class="rl-line hint">
+      <text class="rl-sub">到期可补评，提交后不能修改</text>
+      <button class="rl-action" bindtap="load" disabled="{{busy}}">刷新状态</button>
+    </view>
+    <view class="rl-card" wx:for="{{rows}}" wx:key="stage">
+      <view class="rl-line">
+        <text class="rl-row-name">{{item.label}}</text>
+        <text wx:if="{{item.stars}}" class="rl-tag">已评价 · {{item.stars}} 星</text>
+        <text wx:elif="{{item.available}}" class="rl-tag rl-ready">待评价</text>
+        <text wx:else class="rl-tag rl-dropped">未到时间</text>
+      </view>
+      <view class="rl-sub rl-row-info">{{item.due}} 开放</view>
+      <block wx:if="{{item.stars}}">
+        <view class="stars">
+          <text wx:for="{{levels}}" wx:for-item="level" wx:key="*this"
+            class="{{level <= item.stars ? 'lit' : ''}}">★</text>
+        </view>
+        <view class="rl-small">{{item.rated}} 已提交</view>
+      </block>
+      <block wx:elif="{{item.available}}">
+        <view class="stars">
+          <button wx:for="{{levels}}" wx:for-item="level" wx:key="*this"
+            class="{{stage === item.stage && level <= stars ? 'lit' : ''}}"
+            aria-label="{{level}}星" data-stage="{{item.stage}}" data-value="{{level}}"
+            bindtap="pick" disabled="{{busy}}">★</button>
+        </view>
+        <view wx:if="{{stage === item.stage && error}}" class="rl-error">
+          {{error}}
+          <button class="rl-action" bindtap="load" disabled="{{busy}}">重新加载</button>
+        </view>
+        <button wx:if="{{stage === item.stage}}" class="rl-main"
+          bindtap="submit" loading="{{busy}}" disabled="{{busy}}">
+          确认提交 {{stars}} 星
+        </button>
+      </block>
+    </view>
+  </block>
+</view>

@@ -25,7 +25,7 @@ global.wx = {
     route = o.url
   }
 }
-const [home, list, detail, profile] = app.pages.map((name) => {
+const [home, list, detail, profile, review] = app.pages.map((name) => {
   require(path.join(root, name + '.js'))
   return page
 })
@@ -45,7 +45,10 @@ test('页面、图标与事件绑定', () => {
   app.pages.forEach((name, i) => {
     const xml = fs.readFileSync(path.join(root, name + '.wxml'), 'utf8')
     for (const [, fn] of xml.matchAll(/bind(?:tap|change|input)="(\w+)"/g))
-      assert.equal(typeof [home, list, detail, profile][i][fn], 'function')
+      assert.equal(
+        typeof [home, list, detail, profile, review][i][fn],
+        'function'
+      )
   })
 })
 
@@ -239,4 +242,171 @@ test('曲线单次记录有一个点，横轴按时间间隔定位', () => {
   assert.equal((middle.x - first.x) / (last.x - first.x), 0.25)
   assert.ok(first.y < middle.y && middle.y < last.y)
   assert.equal(coordinates(points.slice(0, 1), 300, 140).length, 1)
+})
+
+const wishes = require('../miniprogram/utils/wishes')
+function pick(stage, value) {
+  review.pick({ currentTarget: { dataset: { stage, value } } })
+}
+
+test('新增到购后复盘，漏评、补评、连点和重新进入', async () => {
+  memory.clear()
+  home.onShow()
+  input(home, 'name', '蓝牙耳机')
+  input(home, 'price', '299')
+  input(home, 'score', 95)
+  await home.submit()
+  await list.onShow()
+  const id = list.data.rows[0].id
+  list.open(tap(id))
+  await detail.onLoad({ id })
+  for (const value of [70, 40]) {
+    detail.setScore({ detail: { value } })
+    await detail.saveScore()
+  }
+  assert.equal(detail.data.history.length, 3)
+  assert.equal(detail.data.wish.change, '心动下降 55 分')
+  detail.openReview()
+  assert.equal(route, '/pages/detail/index?id=' + id)
+  detail.choose({ currentTarget: { dataset: { action: 'buy' } } })
+  detail.setData({ paid: '288.05', buyDate: '2024-01-31', buyTime: '20:00' })
+  await detail.confirmChoice()
+  detail.openReview()
+  assert.equal(route, '/pages/review/index?id=' + id)
+  review.onLoad({ id })
+  await review.onShow()
+  assert.equal(review.data.rows[2].due, '2024-02-29 20:00')
+  pick('m1', 2)
+  await Promise.all([review.submit(), review.submit()])
+  assert.match(review.data.comparison, /评完/)
+  pick('d3', 5)
+  await review.submit()
+  assert.match(review.data.comparison, /下降了 3 星/)
+  pick('d3', 1)
+  assert.equal(review.data.stage, '')
+  await assert.rejects(
+    wishes.request('POST', id, { stage: 'd3', stars: 1 }, 'reviews'),
+    /已评价/
+  )
+  pick('d7', 4)
+  await review.submit()
+  review.onLoad({ id })
+  await review.onShow()
+  assert.deepEqual(
+    review.data.rows.map((r) => r.stars),
+    [5, 4, 2]
+  )
+  assert.equal(memory.get('rl.day2.wishes.local')[0].reviews.length, 3)
+})
+
+test('未购买、放弃或未到期不可评，直接提交非法数据也被拒绝', async () => {
+  memory.clear()
+  for (const action of ['drop', 'buy']) {
+    const { id } = await wishes.request('POST', null, {
+      name: '水杯',
+      category: '家居',
+      score: 88,
+      price_cents: 1200
+    })
+    review.onLoad({ id })
+    await review.onShow()
+    assert.match(review.data.error, /已购买/)
+    const payload = { action }
+    if (action === 'buy') {
+      payload.paid_cents = 900
+      payload.bought_at = new Date().toISOString()
+    }
+    await wishes.request('POST', id, payload, 'decision')
+    await review.onShow()
+    pick('d3', 4)
+    assert.equal(review.data.stage, '')
+    for (const data of [
+      { stage: 'd3', stars: 4 },
+      { stage: 'd7', stars: 0 },
+      { stage: 'x', stars: 1 }
+    ]) {
+      await assert.rejects(wishes.request('POST', id, data, 'reviews'))
+    }
+    const row = await wishes.request('GET', id)
+    assert.ok(row.reviews.every((r) => !r.stars && !r.available))
+    assert.equal(row.reviews.length, action === 'buy' ? 3 : 0)
+  }
+})
+
+test('复盘加载超时后可重试，提交失败仍保留选择', async (t) => {
+  memory.clear()
+  const old = wx.request
+  t.after(() => {
+    wx.request = old
+    memory.clear()
+  })
+  wishes.toggle()
+  review.onLoad({ id: '8' })
+  wx.request = (o) => o.fail({ errMsg: 'timeout' })
+  await review.onShow()
+  assert.match(review.data.error, /超时/)
+  assert.equal(review.data.rows.length, 0)
+  const date = '2026-01-01T00:00:00Z'
+  wx.request = (o) =>
+    o.success({
+      statusCode: 200,
+      data: {
+        name: '耳机',
+        status: 'bought',
+        bought_at: date,
+        reviews: [{ stage: 'd3', available: true, due_at: date, stars: null }]
+      }
+    })
+  await review.load()
+  pick('d3', 5)
+  let calls = 0
+  wx.request = (o) => {
+    calls++
+    o.fail({ errMsg: 'network' })
+  }
+  await Promise.all([review.submit(), review.submit()])
+  assert.equal(calls, 1)
+  assert.match(review.data.error, /连不上/)
+  assert.equal(review.data.stars, 5)
+  assert.equal(review.data.busy, false)
+})
+
+test('旧购买记录无需预置评价，重载本地存储后可继续补评', async () => {
+  memory.clear()
+  const old = {
+    id: 71,
+    name: '耳机',
+    status: 'bought',
+    bought_at: '2024-01-31T12:00:00Z',
+    paid_cents: 29900
+  }
+  wx.setStorageSync('rl.day2.wishes.local', [old])
+  home.onShow()
+  input(home, 'name', '备用草稿')
+  home.save()
+  await wishes.request('POST', 71, { stage: 'd7', stars: 4 }, 'reviews')
+
+  // 模拟只保留持久化数据，清空页面内存中的结果。
+  const saved = JSON.stringify([...memory])
+  memory.clear()
+  for (const [key, value] of JSON.parse(saved)) {
+    memory.set(key, value)
+  }
+  profile.setData({ rows: [] })
+  review.setData({ rows: [] })
+  await profile.onShow()
+  assert.equal(profile.data.rows[0].name, '备用草稿')
+  review.onLoad({ id: '71' })
+  await review.onShow()
+  assert.deepEqual(
+    review.data.rows.map((r) => r.stars),
+    [null, 4, null]
+  )
+  assert.match(review.data.comparison, /评完/)
+  pick('d3', 3)
+  await review.submit()
+  assert.deepEqual(
+    review.data.rows.map((r) => r.stars),
+    [3, 4, null]
+  )
 })

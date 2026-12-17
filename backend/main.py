@@ -12,9 +12,9 @@ from sqlalchemy.orm import Session
 
 import rules
 from db import create_tables, get_db
-from models import Score, Wish
+from models import Review, Score, Wish
 from rules import iso
-from schemas import Decision, EditWish, HeartScore, NewWish
+from schemas import Decision, EditWish, HeartScore, NewWish, Rating
 
 
 @asynccontextmanager
@@ -35,6 +35,8 @@ async def invalid_request(_, error):
         "name": "请填写商品名称，最多 60 字。",
         "category": "请填写分类，最多 20 字。",
         "reason": "购买理由最多 300 字。",
+        "stage": "请选择第 3 天、第 7 天或满 1 个月。",
+        "stars": "请选择 1～5 星。",
         "score": "心动值需为 0～100 的整数。",
         "price_cents": "请检查预估金额。",
         "paid_cents": "请检查实付金额。",
@@ -50,6 +52,26 @@ def status(wish, current):
     if wish.dropped_at is not None:
         return "dropped"
     return "ready" if current >= wish.end_at else "cooling"
+
+
+def timeline(wish, current):
+    """按购买时间推导三个节点。未评价的星级和时间保留为空。"""
+    if wish.bought_at is None:
+        return []
+    recorded = {item.stage: item for item in wish.reviews}
+    result = []
+    for stage, due in rules.review_dates(wish.bought_at).items():
+        rating = recorded.get(stage)
+        result.append(
+            {
+                "stage": stage,
+                "due_at": iso(due),
+                "stars": rating.stars if rating else None,
+                "rated_at": iso(rating.rated_at) if rating else None,
+                "available": current >= due,
+            }
+        )
+    return result
 
 
 def present(wish, current):
@@ -71,7 +93,7 @@ def present(wish, current):
             {"score": item.score, "at": iso(item.at)} for item in wish.scores
         ],
         "recommendation": wish.recommendation,
-        "reviews": [],
+        "reviews": timeline(wish, current),
     }
 
 
@@ -176,5 +198,27 @@ def decide(wish_id: int, body: Decision, db: Database, user_id: User = "local"):
             raise HTTPException(422, "购买时间不能晚于现在。")
         wish.paid_cents = body.paid_cents
         wish.bought_at = bought_at
+    db.commit()
+    return present(wish, current)
+
+
+@app.post("/wishes/{wish_id}/reviews")
+def add_review(wish_id: int, body: Rating, db: Database, user_id: User = "local"):
+    # 先取得写锁再检查，避免两个请求同时通过同一阶段的检查。
+    db.execute(text("BEGIN IMMEDIATE"))
+    wish = find_wish(db, user_id, wish_id)
+    if wish.bought_at is None:
+        raise HTTPException(409, "只有已购买的商品才能评价。")
+
+    current = rules.now()
+    due = rules.review_dates(wish.bought_at)[body.stage]
+    if current < due:
+        raise HTTPException(409, "还没到本次评价时间。")
+    if any(review.stage == body.stage for review in wish.reviews):
+        raise HTTPException(409, "本阶段已评价，请刷新查看。")
+
+    wish.reviews.append(
+        Review(stage=body.stage, stars=body.stars, rated_at=current)
+    )
     db.commit()
     return present(wish, current)

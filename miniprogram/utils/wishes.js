@@ -1,4 +1,5 @@
 const api = require('./api')
+const { timeline, addReview } = require('./reviews')
 const modeKey = 'rl.day2.server'
 const server = () => !!wx.getStorageSync(modeKey)
 const mode = () => (server() ? '接口模式' : '本机模式')
@@ -39,6 +40,11 @@ async function request(method, id, data, operation) {
   if (!item) {
     throw Error('未找到这条心愿')
   }
+  if (operation === 'reviews' && method === 'POST') {
+    addReview(item, data, now)
+    wx.setStorageSync(key(), rows)
+    return { ...item, reviews: timeline(item, now) }
+  }
   if (operation || method === 'PATCH') {
     if (item.status === 'bought' || item.status === 'dropped') {
       throw Error('这件商品已经做出决定。')
@@ -57,7 +63,7 @@ async function request(method, id, data, operation) {
     Object.assign(item, data)
     wx.setStorageSync(key(), rows)
   }
-  return item
+  return { ...item, reviews: timeline(item, now) }
 }
 
 function applyDecision(item, data, now) {

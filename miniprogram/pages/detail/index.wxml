@@ -26,6 +26,9 @@
       </view>
       <view wx:if="{{wish.paidTime}}" class="wait-box">购买时间 {{wish.paidTime}}（北京时间）</view>
     </view>
+    <button wx:if="{{wish.status === 'bought'}}" class="rl-main rl-note" bindtap="openReview">
+      购后复盘
+    </button>
     <view class="rl-card">
       <view class="rl-line">
         <text class="rl-row-name">心动理由</text>

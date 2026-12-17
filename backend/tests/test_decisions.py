@@ -30,7 +30,9 @@ def test_final_decision_blocks_further_changes(client, create_wish, action):
         payload.update(paid_cents=28800, bought_at="2026-01-31T19:00:00+08:00")
     row = client.post(path + "/decision", json=payload).json()
     assert row["status"] == ("bought" if action == "buy" else "dropped")
-    assert row["scores"] == wish["scores"] and row["reviews"] == []
+    assert row["scores"] == wish["scores"]
+    assert all(r["stars"] is None for r in row["reviews"])
+    assert len(row["reviews"]) == (3 if action == "buy" else 0)
     if action == "buy":
         assert row["paid_cents"] == 28800
         assert datetime.fromisoformat(row["bought_at"]).hour == 19

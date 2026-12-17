@@ -197,6 +197,13 @@ Page({
     }
   },
 
+  openReview() {
+    const wish = this.data.wish
+    if (wish?.status === 'bought') {
+      wx.navigateTo({ url: '/pages/review/index?id=' + wish.id })
+    }
+  },
+
   backToList() {
     wx.switchTab({ url: '/pages/list/index' })
   }
