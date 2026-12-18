@@ -29,6 +29,7 @@ const [home, list, detail, profile, review] = app.pages.map((name) => {
   require(path.join(root, name + '.js'))
   return page
 })
+home.onLoad()
 const tap = (id) => ({ currentTarget: { dataset: { id } } })
 
 function input(p, key, value) {
@@ -155,6 +156,10 @@ test('草稿删除可取消，接口失败保留内容，重试只提交一次',
   assert.equal(profile.data.rows[0].id, id)
   const saved = []
   wx.request = (options) => {
+    if (options.method === 'GET') {
+      options.success({ statusCode: 200, data: [] })
+      return
+    }
     saved.push(options.data)
     options.success({ statusCode: 200, data: { id: 1 } })
   }
@@ -297,6 +302,9 @@ test('新增到购后复盘，漏评、补评、连点和重新进入', async ()
     [5, 4, 2]
   )
   assert.equal(memory.get('rl.day2.wishes.local')[0].reviews.length, 3)
+  await profile.onShow()
+  assert.equal(profile.data.summary.paid, '288.05')
+  assert.equal(profile.data.summary.bought, 1)
 })
 
 test('未购买、放弃或未到期不可评，直接提交非法数据也被拒绝', async () => {
@@ -371,6 +379,94 @@ test('复盘加载超时后可重试，提交失败仍保留选择', async (t) =
   assert.equal(review.data.busy, false)
 })
 
+test('统计从空清单刷新，放弃与草稿不进支出，切换模式忽略过时响应', async (t) => {
+  memory.clear()
+  const old = wx.request
+  t.after(() => {
+    wx.request = old
+    memory.clear()
+  })
+  home.onShow()
+  input(home, 'name', '未提交的草稿')
+  home.save()
+  await profile.onShow()
+  assert.deepEqual(profile.data.summary, {
+    total: 0,
+    bought: 0,
+    dropped: 0,
+    considering: 0,
+    paid: '0.00',
+    droppedAmount: '0.00'
+  })
+  const cup = await wishes.request('POST', null, {
+    name: '水杯',
+    category: '家居',
+    score: 70,
+    price_cents: 2980
+  })
+  await profile.onShow()
+  assert.equal(profile.data.summary.considering, 1)
+  await wishes.request('PATCH', cup.id, { price_cents: 1990 })
+  await wishes.request('POST', cup.id, { action: 'drop' }, 'decision')
+  await profile.onShow()
+  assert.equal(profile.data.summary.droppedAmount, '19.90')
+  assert.equal(profile.data.summary.paid, '0.00')
+  wx.request = (o) => o.fail({ errMsg: 'timeout' })
+  await profile.toggle()
+  assert.match(profile.data.error, /超时/)
+  assert.equal(profile.data.summary, null)
+  let finish
+  wx.request = (o) => {
+    finish = () => o.success({ statusCode: 200, data: [] })
+  }
+  const pending = profile.refresh()
+  await profile.toggle()
+  finish()
+  await pending
+  assert.equal(profile.data.summary.total, 1)
+})
+
+test('虚构示例与个人心愿、草稿、表单分开，重复进入保留演示评价', async () => {
+  memory.clear()
+  home.onShow()
+  input(home, 'name', '个人草稿')
+  home.save()
+  input(home, 'name', '个人输入')
+  await wishes.request('POST', null, {
+    name: '书',
+    category: '学习',
+    score: 85,
+    price_cents: 3400
+  })
+  const personal = wx.getStorageSync('rl.day2.wishes.local')
+  await profile.toggleDemo()
+  home.onShow()
+  assert.equal(home.data.form.name, '')
+  assert.equal(profile.data.rows.length, 0)
+  assert.deepEqual(profile.data.summary, {
+    total: 5,
+    bought: 2,
+    dropped: 1,
+    considering: 2,
+    paid: '367.95',
+    droppedAmount: '129.00'
+  })
+  const rows = await wishes.request('GET')
+  assert.ok(rows.some((w) => w.scores.length === 3))
+  assert.ok(rows.some((w) => w.status === 'cooling'))
+  assert.equal(rows.find((w) => w.id === 1).reviews.length, 3)
+  await wishes.request('POST', 2, { stage: 'd3', stars: 5 }, 'reviews')
+  await profile.toggleDemo()
+  home.onShow()
+  assert.equal(home.data.form.name, '个人输入')
+  assert.equal(profile.data.rows[0].name, '个人草稿')
+  assert.deepEqual(await wishes.request('GET'), personal)
+  await profile.toggleDemo()
+  assert.equal((await wishes.request('GET', 2)).reviews[0].stars, 5)
+  await profile.toggleDemo()
+  home.onShow()
+})
+
 test('旧购买记录无需预置评价，重载本地存储后可继续补评', async () => {
   memory.clear()
   const old = {
@@ -409,4 +505,31 @@ test('旧购买记录无需预置评价，重载本地存储后可继续补评',
     review.data.rows.map((r) => r.stars),
     [3, 4, null]
   )
+})
+
+test('旧缓存同时开启演示与接口时，离线读取并能返回个人清单', async (t) => {
+  memory.clear()
+  const original = wx.request
+  let requests = 0
+  wx.request = (options) => {
+    requests++
+    options.fail({ errMsg: 'offline' })
+  }
+  t.after(() => {
+    wx.request = original
+    memory.clear()
+  })
+
+  wx.setStorageSync('rl.day2.wishes.local', [{ id: 1, status: 'cooling' }])
+  await profile.toggleDemo()
+  wx.setStorageSync('rl.day2.server', true)
+  await profile.onShow()
+  assert.equal(profile.data.demo, true)
+  assert.equal(profile.data.server, false)
+  assert.equal(profile.data.summary.total, 5)
+
+  await profile.toggleDemo()
+  assert.equal(profile.data.mode, '本机模式')
+  assert.equal(profile.data.summary.total, 1)
+  assert.equal(requests, 0)
 })

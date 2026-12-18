@@ -18,8 +18,19 @@ Page({
     error: ''
   },
 
+  onLoad() {
+    this.forms = {}
+  },
+
   onShow() {
     const app = getApp()
+    const demo = store.isDemo()
+    // 切换清单时暂存还没提交的表单，避免把个人输入带到演示区。
+    if (this.demo !== undefined && this.demo !== demo) {
+      this.forms[this.demo] = this.data.form
+      this.setData({ form: this.forms[demo] || blank(), error: '' })
+    }
+    this.demo = demo
     this.setData({ mode: store.mode(), count: drafts.all().length })
     if (app.selectedDraft) {
       const form = drafts.all().find((d) => d.id === app.selectedDraft)

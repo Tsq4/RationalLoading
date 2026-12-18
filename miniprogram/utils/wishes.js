@@ -1,8 +1,19 @@
 const api = require('./api')
 const { timeline, addReview } = require('./reviews')
 const modeKey = 'rl.day2.server'
-const server = () => !!wx.getStorageSync(modeKey)
-const mode = () => (server() ? '接口模式' : '本机模式')
+
+// 旧缓存可能同时开启两个开关，演示清单始终走本机存储。
+function server() {
+  return !api.isDemo() && !!wx.getStorageSync(modeKey)
+}
+
+function mode() {
+  if (api.isDemo()) {
+    return '演示清单'
+  }
+  return server() ? '接口模式' : '本机模式'
+}
+
 const key = () => 'rl.day2.wishes.' + api.identity()
 
 // 本机与接口各用自己的清单。切换时不搬移数据。
@@ -122,7 +133,26 @@ function fields(form) {
   }
 }
 
+function toggleDemo() {
+  if (server()) {
+    return
+  }
+  const opening = !api.isDemo()
+  const demoKey = 'rl.day2.wishes.demo'
+  // 只在首次进入时写演示区，退出后保留现场的操作。
+  if (opening && !wx.getStorageSync(demoKey)) {
+    const { examples } = require('./demo')
+    wx.setStorageSync(demoKey, examples())
+  }
+  if (!opening && wx.getStorageSync(modeKey)) {
+    wx.setStorageSync(modeKey, false)
+  }
+  api.setDemo(opening)
+}
+
 module.exports = {
+  toggleDemo,
+  isDemo: api.isDemo,
   request,
   fields,
   mode,

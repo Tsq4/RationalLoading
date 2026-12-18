@@ -2,13 +2,44 @@
   <view class="rl-card">
     <view class="rl-line">
       <text class="rl-title">{{mode}}</text>
-      <button class="rl-action" bindtap="toggle">
+      <button wx:if="{{!demo}}" class="rl-action" bindtap="toggle">
         切到{{server ? '本机' : '接口'}}
       </button>
     </view>
-    <view class="rl-sub rl-note">
+    <view wx:if="{{demo}}" class="rl-sub rl-note">
+      这里是虚构样例，心愿和草稿与个人数据分开保存。
+    </view>
+    <view wx:else class="rl-sub rl-note">
       {{server ? '清单由电脑端服务保存，需要连接后端。' : '心愿存在本台设备，无需连接后端。'}}两份清单独立，草稿始终保存在本机。
     </view>
+    <button wx:if="{{!server}}" class="rl-alt" bindtap="toggleDemo">
+      {{demo ? '返回个人清单' : '进入演示清单（虚构样例）'}}
+    </button>
+  </view>
+  <view class="rl-card">
+    <view class="rl-row-name">{{demo ? '演示消费记录' : '我的消费记录'}}</view>
+    <view wx:if="{{loading}}" class="rl-load">正在统计…</view>
+    <view wx:elif="{{error}}" class="rl-error">
+      {{error}}
+      <button class="rl-action" bindtap="refresh">重新加载</button>
+    </view>
+    <block wx:elif="{{summary}}">
+      <view class="rl-sub rl-row-info">累计心愿 {{summary.total}} 件 · 不含草稿</view>
+      <view class="counts">
+        <view>已购买<view>{{summary.bought}}</view></view>
+        <view>已放弃<view>{{summary.dropped}}</view></view>
+        <view>仍在考虑<view>{{summary.considering}}</view></view>
+      </view>
+      <view class="rl-line amount">
+        <text>累计实际支出</text>
+        <text class="rl-money">¥{{summary.paid}}</text>
+      </view>
+      <view class="rl-line amount rl-sub">
+        <text>放弃商品标价合计</text>
+        <text>¥{{summary.droppedAmount}}</text>
+      </view>
+      <view wx:if="{{!summary.total}}" class="rl-sub rl-row-info">在首页加入第一件心愿后，这里会自动统计。</view>
+    </block>
   </view>
   <view class="rl-title rl-head">我的草稿 · {{rows.length}}</view>
   <view wx:if="{{!rows.length}}" class="rl-card rl-empty">在首页存下还没填完的心愿</view>
